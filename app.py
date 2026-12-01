@@ -8,10 +8,13 @@ import plotly.express as px
 
 app = dash.Dash(
     __name__,
-    external_stylesheets=[dbc.themes.SLATE],
+    external_stylesheets=[
+        dbc.themes.SLATE,
+        "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"  # 👈 INJECTS TRENDY FONT!
+    ],
     meta_tags=[{"name": "viewport", "content": "width=device-width, initial-scale=1"}]
 )
-app.title = "Streaming Catalog Showdown"
+app.title = "Streaming Services Showdown"
 
 server = app.server
 
@@ -61,10 +64,7 @@ COLORS = {
 }
 
 FONT_STYLE = {
-    "fontFamily": (
-        '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica'
-        ' Neue", Arial, sans-serif'
-    )
+    "fontFamily": '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
 }
 
 app.layout = dbc.Container(
@@ -87,12 +87,28 @@ app.layout = dbc.Container(
                 dbc.Col(
                     className="text-center",
                     children=[
+                        html.Span(
+                            "GROUP 6",
+                            style={
+                                'color': COLORS['accent'],
+                                'fontWeight': '700',
+                                'letterSpacing': '2px',
+                                'fontSize': '12px',
+                                'border': f"1px solid {COLORS['accent']}",
+                                'borderRadius': '20px',
+                                'padding': '4px 16px',
+                                'display': 'inline-block',
+                                'marginBottom': '15px',
+                                'opacity': '0.9'
+                            }
+                        ),
                         html.H1(
-                            "🎬 The Streaming Services Showdown",
+                            "🎬 The Streaming Landscape Showdown",
                             style={
                                 "fontWeight": "800",
                                 "color": COLORS["text"],
-                                "letterSpacing": "-0.5px",
+                                "letterSpacing": "-1.5px",  
+                                "fontSize": "38px"
                             },
                         ),
                         html.P(
@@ -549,7 +565,7 @@ app.layout = dbc.Container(
                             ),
                         ],
                     ),
-                    # SUB-ROW D: Global Production Footprint Map (Full Width with Intuitive Legend)
+                    # SUB-ROW D: Global Production Footprint Map
                     dbc.Row(
                         className="mb-4",
                         children=[
@@ -567,9 +583,7 @@ app.layout = dbc.Container(
                                         },
                                         children=[
                                             html.H5(
-                                                "🌐 Global Production Footprint"
-                                                " (Click a country to filter"
-                                                " dashboard!)",
+                                                "🌐 Global Production Footprint",
                                                 className="card-title mb-3",
                                                 style={
                                                     "color": COLORS["accent"],
@@ -801,71 +815,75 @@ def update_kpi_prestige(
 def update_platform_quality_chart(
     selected_platforms, selected_genre, content_type, selected_years, clickData
 ):
-  filtered_df = filter_data(
-      selected_platforms,
-      selected_genre,
-      content_type,
-      selected_years,
-      clickData,
-  )
-  if filtered_df.empty:
-    return {}
+    filtered_df = filter_data(
+        selected_platforms,
+        selected_genre,
+        content_type,
+        selected_years,
+        clickData,
+    )
+    if filtered_df.empty:
+        return {}
 
-  grouped = (
-      filtered_df.groupby(["Platform", "Content_Type"])["IMDb_Rating"]
-      .mean()
-      .reset_index()
-  )
-  content_types_list = sorted(grouped["Content_Type"].unique())
-  platforms = sorted(grouped["Platform"].unique())
+    grouped = (
+        filtered_df.groupby(["Platform", "Content_Type"])["IMDb_Rating"]
+        .mean()
+        .reset_index()
+    )
 
-  type_colors = {
-      "Movie": COLORS["accent"],
-      "Tv show": COLORS["cyan_accent"],
-      "TV Show": COLORS["cyan_accent"],
-  }
+    grouped["Platform"] = grouped["Platform"].replace("Amazon Prime Video", "Prime Video")
 
-  traces = []
-  for ct in content_types_list:
-    ct_data = grouped[grouped["Content_Type"] == ct]
-    ratings = []
-    for p in platforms:
-      row = ct_data[ct_data["Platform"] == p]["IMDb_Rating"]
-      ratings.append(round(float(row.values[0]), 2) if not row.empty else 0)
-    traces.append({
-        "x": platforms,
-        "y": ratings,
-        "type": "bar",
-        "name": ct,
-        "marker": {"color": type_colors.get(ct, "#FFFFFF")},
-        "text": [f"{v:.2f}" for v in ratings],
-        "textposition": "outside",
-    })
+    content_types_list = sorted(grouped["Content_Type"].unique())
+    platforms = sorted(grouped["Platform"].unique())
 
-  return {
-      "data": traces,
-      "layout": {
-          "barmode": "group",
-          "paper_bgcolor": COLORS["card_bg"],
-          "plot_bgcolor": COLORS["card_bg"],
-          "font": {"color": COLORS["text"]},
-          "xaxis": {
-              "title": "Streaming Platform",
-              "gridcolor": "#333333",
-              "tickangle": -20,
-          },
-          "yaxis": {
-              "title": "Avg IMDb Rating",
-              "gridcolor": "#333333",
-              "range": [0, 10],
-              "dtick": 1,
-          },
-          "legend": {"title": {"text": "Content Type"}},
-          "hovermode": "x unified",
-          "height": 380,
-          "margin": {"t": 30, "b": 60},
-      },
-  }
+    type_colors = {
+        "Movie": COLORS["accent"],
+        "Tv show": COLORS["cyan_accent"],
+        "TV Show": COLORS["cyan_accent"],
+    }
+
+    traces = []
+    for ct in content_types_list:
+        ct_data = grouped[grouped["Content_Type"] == ct]
+        ratings = []
+        for p in platforms:
+            row = ct_data[ct_data["Platform"] == p]["IMDb_Rating"]
+            ratings.append(round(float(row.values[0]), 2) if not row.empty else 0)
+        traces.append({
+            "x": platforms,
+            "y": ratings,
+            "type": "bar",
+            "name": ct,
+            "marker": {"color": type_colors.get(ct, "#FFFFFF")},
+            "text": [f"{v:.2f}" for v in ratings],
+            "textposition": "outside",
+        })
+
+    return {
+        "data": traces,
+        "layout": {
+            "barmode": "group",
+            "paper_bgcolor": COLORS["card_bg"],
+            "plot_bgcolor": COLORS["card_bg"],
+            "font": {"color": COLORS["text"]},
+            "xaxis": {
+                "title": "Streaming Platform",
+                "gridcolor": "#333333",
+                "tickangle": -20
+            },
+            "yaxis": {
+                "title": "Avg IMDb Rating",
+                "gridcolor": "#333333",
+                "range": [0, 10],
+                "dtick": 1
+            },
+            "legend": {"title": {"text": "Content Type"}},
+            "hovermode": "x unified",
+            "height": 380,
+            # 🌟 STEP 2: Large left (l) and bottom (b) margin padding!
+            "margin": {"t": 30, "b": 80, "l": 120, "r": 20},
+        }
+    }
 
 # Chart 2: Historical Catalog Growth Hero Line Chart
 @app.callback(
